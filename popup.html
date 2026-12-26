@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini Multi-Queue</title>
+  <link rel="stylesheet" href="popup.css" />
+</head>
+<body>
+  <!-- Header -->
+  <header class="header">
+    <div class="header-left">
+      <div class="logo-mark" aria-hidden="true">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
+          <rect x="4" y="5" width="16" height="3" rx="1.5" fill="#fff" />
+          <rect x="4" y="10.5" width="16" height="3" rx="1.5" fill="#fff" opacity="0.85" />
+          <rect x="4" y="16" width="16" height="3" rx="1.5" fill="#fff" opacity="0.7" />
+        </svg>
+      </div>
+      <div>
+        <div class="logo-text">Gemini Multi-Queue</div>
+        <div class="logo-sub" id="conv-lock-label">Select a Gemini tab below</div>
+      </div>
+    </div>
+
+    <div class="header-right">
+      <div id="gemini-status-badge" class="status-badge status-unknown" title="Selected tab status">
+        <span class="status-dot"></span>
+        <div class="status-text-wrap">
+          <span id="gemini-status-label">Checking...</span>
+          <span id="gemini-model-label" class="gemini-model-label hidden"></span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="main">
+    <!-- Multi-Tab Control Bar -->
+    <section class="section" id="section-tabs">
+      <div class="section-header">
+        <h2 class="section-label">Gemini Tabs</h2>
+        <div class="tab-toolbar">
+          <button type="button" class="text-btn hidden" id="btn-start-all" title="Start all tabs that have queues">Start All</button>
+          <button type="button" class="text-btn danger hidden" id="btn-stop-all" title="Stop all running tabs">Stop All</button>
+          <button type="button" class="icon-btn" id="btn-new-tab" title="Open a new Gemini tab">+</button>
+          <button type="button" class="icon-btn" id="btn-refresh-tabs" title="Refresh Gemini tabs">↻</button>
+        </div>
+      </div>
+
+      <div class="tab-strip" id="tab-strip"></div>
+
+      <div class="active-runs-box hidden" id="active-runs-box"></div>
+
+      <div class="notice notice-warn hidden" id="notice-login" style="margin-top: 8px;">
+        <span>Open &amp; log in to <strong>gemini.google.com</strong> on the tab you want to control.</span>
+        <a href="#" id="open-gemini-link" class="inline-link">Open Gemini</a>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- Add Queue Panel (for selected tab) -->
+    <section class="section" id="section-add">
+      <div class="section-header">
+        <h2 class="section-label">Add Queue <span class="tab-scope-pill" id="scope-pill-add"></span></h2>
+        <div class="segmented" role="tablist">
+          <button type="button" class="seg-btn active" id="tab-csv" role="tab" aria-selected="true">CSV File</button>
+          <button type="button" class="seg-btn" id="tab-text" role="tab" aria-selected="false">Quick Prompts</button>
+        </div>
+      </div>
+
+      <!-- CSV Mode -->
+      <div id="mode-csv">
+        <input type="file" id="file-input" accept=".csv,.txt" class="hidden" />
+
+        <div class="upload-zone" id="upload-zone">
+          <p class="upload-title">Drop CSV file here</p>
+          <p class="upload-sub">or <label class="upload-link" for="file-input">browse files</label></p>
+          <p class="upload-format">Choose columns, skip filled rows, and set repeats after loading</p>
+        </div>
+
+        <div class="draft-card hidden" id="csv-draft-card">
+          <div class="draft-head">
+            <div class="draft-info">
+              <span class="draft-name" id="draft-file-name">file.csv</span>
+              <span class="draft-meta" id="draft-file-meta"></span>
+            </div>
+            <button type="button" class="icon-btn" id="btn-clear-csv" title="Clear selected CSV">✕</button>
+          </div>
+
+          <div class="grid-2">
+            <div class="field-group">
+              <label class="field-label" for="input-prompt-col">Prompt col</label>
+              <select id="input-prompt-col" class="input input-sm"></select>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="input-response-col">Response col</label>
+              <select id="input-response-col" class="input input-sm"></select>
+            </div>
+          </div>
+
+          <div class="grid-2" style="margin-top: 8px;">
+            <div class="field-group">
+              <label class="field-label" for="input-start-row">Starts at row</label>
+              <input type="number" id="input-start-row" class="input input-sm" value="2" min="1" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="input-csv-repeat">Repeat queue</label>
+              <div class="input-unit-wrap">
+                <input type="number" id="input-csv-repeat" class="input input-sm" value="1" min="1" max="100" />
+                <span class="input-unit">×</span>
+              </div>
+            </div>
+          </div>
+
+          <label class="check-row">
+            <input type="checkbox" id="chk-skip-filled" checked />
+            <span>Skip rows that already have a response</span>
+          </label>
+
+          <button type="button" class="btn btn-primary btn-full" id="btn-add-csv-queue">
+            + Add CSV to This Tab
+          </button>
+        </div>
+
+        <p class="field-error hidden" id="error-csv"></p>
+      </div>
+
+      <!-- Quick Prompts Mode -->
+      <div id="mode-text" class="hidden">
+        <div class="grid-2" style="margin-bottom: 8px;">
+          <div class="field-group">
+            <label class="field-label" for="input-text-name">Queue name</label>
+            <input type="text" id="input-text-name" class="input input-sm" placeholder="e.g. Follow-up batch" />
+          </div>
+          <div class="field-group">
+            <label class="field-label" for="input-text-repeat">Repeat queue</label>
+            <div class="input-unit-wrap">
+              <input type="number" id="input-text-repeat" class="input input-sm" value="1" min="1" max="100" />
+              <span class="input-unit">×</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="input-text-prompts">Prompts</label>
+          <textarea id="input-text-prompts" class="textarea" rows="4" placeholder="Enter one prompt per line..."></textarea>
+        </div>
+
+        <label class="check-row">
+          <input type="checkbox" id="chk-split-dashes" />
+          <span>Split multi-line prompts by <code>---</code> separator instead of newline</span>
+        </label>
+
+        <p class="field-error hidden" id="error-text"></p>
+
+        <button type="button" class="btn btn-primary btn-full" id="btn-add-text-queue" style="margin-top: 8px;">
+          + Add Prompts to This Tab
+        </button>
+      </div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- Batch Queue List (for selected tab) -->
+    <section class="section" id="section-queues">
+      <div class="section-header">
+        <h2 class="section-label">Queue List</h2>
+        <div class="queue-meta">
+          <span class="tag" id="tag-queues">0 queues</span>
+          <span class="tag tag-info" id="tag-total-prompts">0 prompts</span>
+          <button type="button" class="text-btn hidden" id="btn-clear-all">Clear</button>
+        </div>
+      </div>
+
+      <div class="empty-state" id="empty-queues">
+        <p>No queues added for this tab yet.</p>
+        <p class="empty-sub">Switch between Gemini tabs above to configure and run separate queues on each tab independently.</p>
+      </div>
+
+      <div class="queue-list hidden" id="queue-list"></div>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- Timing, Model & Output Settings (per tab) -->
+    <section class="section" id="section-settings">
+      <h2 class="section-label" style="margin-bottom: 8px;">Timing, Model &amp; Output</h2>
+
+      <div class="field-group" style="margin-bottom: 8px;">
+        <label class="field-label" for="select-model">Gemini model (checked before every prompt)</label>
+        <div class="model-row">
+          <select id="select-model" class="input input-sm">
+            <option value="">Default (keep current model)</option>
+            <option value="Fast">Fast</option>
+            <option value="Thinking">Thinking</option>
+            <option value="Pro">Pro</option>
+            <option value="2.5 Flash">2.5 Flash</option>
+            <option value="2.5 Pro">2.5 Pro</option>
+            <option value="__custom__">Custom model name...</option>
+          </select>
+          <button type="button" class="btn btn-ghost btn-detect" id="btn-detect-models" title="Detect models from selected Gemini tab">Detect</button>
+        </div>
+        <input type="text" id="input-custom-model" class="input input-sm hidden" placeholder="Type exact model name shown in Gemini (e.g. 4 Neon)" style="margin-top: 6px;" />
+        <p class="detect-status hidden" id="model-detect-status"></p>
+      </div>
+
+      <div class="grid-2">
+        <div class="field-group">
+          <label class="field-label" for="input-post-delay">Delay after final output</label>
+          <div class="input-unit-wrap">
+            <input type="number" id="input-post-delay" class="input input-sm" value="3" min="0" max="3600" step="0.5" />
+            <span class="input-unit">sec</span>
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label" for="input-settle-sec">Final stability window</label>
+          <div class="input-unit-wrap">
+            <input type="number" id="input-settle-sec" class="input input-sm" value="2.5" min="0.5" max="30" step="0.5" />
+            <span class="input-unit">sec</span>
+          </div>
+        </div>
+      </div>
+
+      <label class="check-row">
+        <input type="checkbox" id="chk-auto-download" checked />
+        <span>Auto-download CSV when each queue run finishes</span>
+      </label>
+
+      <label class="check-row" style="margin-top: 0;">
+        <input type="checkbox" id="chk-auto-focus" />
+        <span>Focus tab before typing (leave unchecked when running multiple tabs)</span>
+      </label>
+    </section>
+
+    <div class="divider"></div>
+
+    <!-- Controls & Progress (for selected tab) -->
+    <section class="section" id="section-controls">
+      <div class="progress-wrap hidden" id="progress-wrap">
+        <div class="progress-info">
+          <span id="progress-label">Prompt 0 / 0</span>
+          <span id="progress-pct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-bar" id="progress-bar" style="width: 0%"></div>
+        </div>
+        <p class="progress-current" id="progress-current"></p>
+        <p class="phase-banner hidden" id="phase-banner"></p>
+        <div class="delay-banner hidden" id="delay-banner">
+          <div class="delay-row">
+            <span id="delay-text">Task done — sending next in 0s</span>
+            <span id="delay-ratio" class="delay-ratio"></span>
+          </div>
+          <div class="delay-track">
+            <div class="delay-bar" id="delay-bar" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button type="button" class="btn btn-primary" id="btn-start" disabled>Start This Tab</button>
+        <button type="button" class="btn btn-ghost hidden" id="btn-pause">Pause</button>
+        <button type="button" class="btn btn-ghost hidden" id="btn-resume">Resume</button>
+        <button type="button" class="btn btn-danger hidden" id="btn-stop">Stop</button>
+      </div>
+    </section>
+
+    <!-- Completed Run Results (for selected tab) -->
+    <section class="section hidden" id="section-results">
+      <div class="divider" style="margin-bottom: 12px;"></div>
+      <div class="section-header">
+        <h2 class="section-label">Run Results</h2>
+        <button type="button" class="text-btn" id="btn-download-all">Download Merged CSV</button>
+      </div>
+      <div class="results-list" id="results-list"></div>
+    </section>
+
+    <!-- Activity Log (for selected tab) -->
+    <section class="section hidden" id="section-log">
+      <div class="divider" style="margin-bottom: 12px;"></div>
+      <div class="section-header">
+        <h2 class="section-label">Activity Log</h2>
+        <button type="button" class="text-btn" id="btn-clear-log">Clear</button>
+      </div>
+      <div class="log-body" id="log-body"></div>
+    </section>
+  </main>
+
+  <script src="popup.js"></script>
+</body>
+</html>

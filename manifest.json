@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "Gemini Multi-Queue",
+  "version": "1.0.0",
+  "description": "Run multiple prompt queues (and repeat queues) inside the same Gemini conversation with configurable post-output delay.",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "permissions": ["tabs", "scripting", "storage", "alarms", "power"],
+  "host_permissions": ["https://gemini.google.com/*"]
+}
