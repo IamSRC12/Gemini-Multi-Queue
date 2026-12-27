@@ -2,9 +2,11 @@
 
 Chrome/Chromium Manifest V3 extension to run multiple prompt queues (and repeat queues) inside Gemini conversations with configurable post-output delays and CSV import/export.
 
-## Preview
+## Screenshots
 
-![Gemini Multi-Queue Popup UI](assets/preview.png)
+| CSV File Queue | Quick Prompts Mode |
+| :---: | :---: |
+| ![Gemini Multi-Queue CSV UI](assets/preview.png) | ![Gemini Multi-Queue Quick Prompts](assets/preview-quick-prompts.png) |
 
 ## Features
 
