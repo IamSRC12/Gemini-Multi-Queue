@@ -1,3 +1,8 @@
 .DS_Store
 Thumbs.db
 *.zip
+
+# Local secrets & env
+.env
+.env.*
+!.env.example
